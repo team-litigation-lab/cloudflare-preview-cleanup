@@ -1,0 +1,28 @@
+name: Preview cleanup
+# Every day, deletes Cloudflare branch previews that have had no deployment for 14 days, for all projects.
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list what would be deleted
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency: preview-cleanup
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node cleanup.js
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a5bc4befef0191374735bd6a0109fec0
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
